@@ -268,6 +268,12 @@ describe("templates", () => {
       tickets: [ticket],
       code: "305805",
       resetUrl: "https://example.com/reset",
+      event: { title: "Catan Open", url: "https://example.com/events/catan-open" },
+      session: {
+        place: "Hall B",
+        startsAt: "2026-06-14T15:00:00+01:00",
+        previous: { place: "Hall A" },
+      },
     };
 
     for (const type of emailTypes) {
@@ -282,5 +288,43 @@ describe("templates", () => {
         if (!table.includes("max-width")) expect(table, type).toMatch(/style="[^"]*min-width:100%/);
       }
     }
+  });
+
+  it("names what changed in a session and shows what it was", async () => {
+    const changed = (previous: object) =>
+      renderTemplate(
+        "event-changed",
+        {
+          event: { title: "Catan Open" },
+          session: {
+            label: "Round 1",
+            place: "Hall B, table 4",
+            startsAt: "2026-06-14T15:00:00+01:00",
+            endsAt: "2026-06-14T18:00:00+01:00",
+            previous,
+          },
+        },
+        "alex@example.com",
+      );
+
+    const moved = await changed({
+      place: "Hall A",
+      startsAt: "2026-06-13T10:00:00+01:00",
+      endsAt: "2026-06-13T13:00:00+01:00",
+    });
+    expect(moved.subject).toBe("New date and place for Catan Open");
+    // in the convention's time, not converted to the server's
+    expect(moved.text).toContain("Sunday 14 June, 15:00–\u206018:00");
+    expect(moved.text).toContain("Was Saturday 13 June, 10:00–\u206013:00");
+    expect(moved.text).toContain("Was Hall A");
+
+    const later = await changed({ startsAt: "2026-06-14T10:00:00+01:00" });
+    expect(later.subject).toBe("New time for Catan Open");
+    expect(later.text).not.toContain("Was Hall");
+
+    // an end added where there was none is a change of time
+    expect((await changed({ endsAt: null })).text).toMatch(/^Was Sunday 14 June, 15:00$/m);
+
+    expect((await changed({})).subject).toBe("Catan Open has been updated");
   });
 });

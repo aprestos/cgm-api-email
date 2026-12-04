@@ -87,9 +87,17 @@ Every template renders from one model, `EmailModel` in `models/email.ts`:
 `brand` (the tenant's, or congrem's), `recipient` and `content`, the part that
 is particular to one email. Emails come in two ways, each mapped to it:
 
-- `emails/`: `order-confirmation`, `order-refunded` and `ticket-delivery`,
-  sent by cgm-api-supabase through `POST /emails`. `server/templates.ts` maps
-  its `data` (`tenant`, `customer`, and the order, refund or tickets).
+- `emails/`: `order-confirmation`, `order-refunded`, `ticket-delivery` and
+  `event-changed`, sent by cgm-api-supabase through `POST /emails`.
+  `server/templates.ts` maps its `data` (`tenant`, `customer`, and the order,
+  refund, tickets, or `event` and `session`).
+- `event-changed` goes to everyone signed up for a session when its time or
+  place changes. `data.event` is `{ title, url }` (the event page, where they
+  can give up their place); `data.session` is the session as it is now,
+  `{ label, place, startsAt, endsAt }`, with `previous` holding only the
+  fields that changed, as they were. Send the times as ISO in the
+  convention's time zone (`2026-06-14T15:00:00+01:00`): the offset is kept,
+  not converted.
 - `emails/auth/`: `sign-in-code` and `password-reset`, the emails Supabase
   Auth asks for through its Send Email hook. The hook lives in
   cgm-api-supabase (`POST /emails/hook`): it loads the tenant by the
@@ -127,7 +135,8 @@ A small HTTP service renders any of the templates above and delivers it via
 Body fields: `to` (string or array, required), `from` (optional, defaults to
 `RESEND_FROM`), `subject` (optional, each template provides a default),
 `replyTo` (optional), and `data` (the template props). Valid `X-Email-Type`
-values: `ticket-delivery`, `order-confirmation`, `order-refunded` (also listed
+values: `ticket-delivery`, `order-confirmation`, `order-refunded`,
+`event-changed`, `sign-in-code`, `password-reset` (also listed
 at `GET /health`).
 
 ## License
