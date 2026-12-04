@@ -239,6 +239,9 @@ A 16px-rounded tray in the code-well grey, 24px vertical padding, centred, holdi
 ### Ticket Stub
 A box holding one ticket. Upper part: attendee name (Title) with "n of m" right-aligned in a 72px muted column, then the ticket title and validity as one Row-size line joined with " · ". Then a 1px dashed hairline tear (inline), and a white lower part, white in dark mode too, with the QR code centred at 220px (rendered at 440px, shrinking on narrow phones) and its code in 14px muted grey under it. The quiet zone lives inside the PNG (`margin=32`) so the code keeps its light surround even where a client darkens the white background.
 
+### Changed Row
+For an email about a change (`event-changed`): a box row with a muted label in an 88px column and the value left-aligned beside it. A changed value is bold, with a 14px muted line under it reading "Was" and the old value struck through; the word "Was" keeps the meaning for screen readers, which skip the strike. Unchanged rows stay regular weight with no second line. No brand colour on the change: the title already names it ("New date and place for your event").
+
 ### Footer
 Hairline rule, optional social icons (18px PNGs from public storage, with alt text), the contact line and the copyright, both 14px muted.
 

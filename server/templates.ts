@@ -6,6 +6,10 @@ import PasswordResetEmail, {
 import SignInCodeEmail, {
   type SignInCodeContent,
 } from "../emails/auth/sign-in-code";
+import EventChangedEmail, {
+  type EventChangedContent,
+  sessionChanges,
+} from "../emails/event-changed";
 import OrderConfirmationEmail, {
   type OrderConfirmationContent,
 } from "../emails/order-confirmation";
@@ -39,6 +43,9 @@ export interface EmailData {
   order?: OrderConfirmationContent["order"];
   refund?: OrderRefundedContent["refund"];
   tickets?: TicketDeliveryContent["tickets"];
+  /** event-changed */
+  event?: EventChangedContent["event"];
+  session?: EventChangedContent["session"];
   /** sign-in-code */
   code?: string;
   /** password-reset */
@@ -94,6 +101,19 @@ export const templates = {
     }),
     subject: ({ content }) =>
       `Your refund of ${content.refund.refundAmount ?? "your amount"} is on its way`,
+  }),
+  "event-changed": template<EventChangedContent>({
+    Component: EventChangedEmail,
+    toModel: (data, to) => ({
+      ...shared(data, to),
+      content: { event: data.event ?? {}, session: data.session ?? {} },
+    }),
+    subject: ({ content: { event, session } }) => {
+      const { words } = sessionChanges(session);
+      return words
+        ? `New ${words} for ${event.title ?? "your event"}`
+        : `${event.title ?? "Your event"} has been updated`;
+    },
   }),
   "sign-in-code": template<SignInCodeContent>({
     Component: SignInCodeEmail,
