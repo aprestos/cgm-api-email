@@ -24,7 +24,7 @@ export const PasswordResetEmail = ({
     <Greeting name={recipient.name} />
     <Paragraph>
       We got a request to reset your {brand.name} password. Choose a new one
-      with the button below.
+      with the button&nbsp;below.
     </Paragraph>
 
     <Row className={fullWidth}>

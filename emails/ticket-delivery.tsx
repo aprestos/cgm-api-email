@@ -3,6 +3,7 @@ import { Column, Row, Text } from "react-email";
 
 import { EmailLayout } from "../components/email-layout";
 import { Box, BoxTitle, fullWidth, Greeting, Paragraph } from "../components/email-ui";
+import { qrPreviewSrc } from "../components/qr";
 import { QrTicketCard } from "../components/qr-ticket-card";
 import { getTicketTitle } from "../components/ticket.helper";
 import type { EmailModel } from "../models/email";
@@ -23,6 +24,11 @@ export interface Ticket {
   code: string;
   /** The ticket number people see, like "2E8D4B07". */
   displayId?: string;
+  /**
+   * The QR code image, set by the server: `cid:` of the PNG it attaches
+   * (`server/templates.ts`). The preview, without one, draws the code inline.
+   */
+  qrSrc?: string;
 }
 
 export interface TicketDeliveryContent {
@@ -92,13 +98,13 @@ export const TicketDeliveryEmail = ({
 
   return (
     <EmailLayout
-      preview={`Your tickets for ${edition.name ?? "your event"} are here`}
+      preview={edition.name ? `Your tickets for ${edition.name} are here` : "Your tickets are here"}
       title="Your tickets are here"
       brand={brand}
       footerText="Keep your tickets private: each QR code can be used for one entry only."
     >
       <Greeting name={recipient.name} />
-      <Paragraph>Show the QR code at the entrance and you&apos;re in.</Paragraph>
+      <Paragraph>Show the QR code at the entrance and you&apos;re&nbsp;in.</Paragraph>
 
       {edition.name || dates || edition.venue
         ? (
@@ -135,9 +141,8 @@ export const TicketDeliveryEmail = ({
           attendeeName={ticket.attendee_name}
           title={ticket.ticket.name ?? ticketTitle(ticket)}
           validity={validDays(ticket)}
-          ticketCode={ticket.code}
-          // until every sender has `displayId`, the code itself
-          displayId={ticket.displayId ?? ""}
+          qrSrc={ticket.qrSrc ?? qrPreviewSrc(ticket.code)}
+          displayId={ticket.displayId}
         />
       ))}
     </EmailLayout>

@@ -1,14 +1,17 @@
-import { Column, Text } from "react-email";
+import { Column, Row, Text } from "react-email";
 
 import { EmailLayout } from "../components/email-layout";
 import {
   Box,
   BoxRow,
   BoxTitle,
-  BrandFigure,
+  DetailsList,
+  EmailButton,
+  fullWidth,
   Greeting,
   Paragraph,
   Strong,
+  TotalRow,
 } from "../components/email-ui";
 import type { EmailModel } from "../models/email";
 
@@ -48,25 +51,33 @@ export const OrderConfirmationEmail = ({
 }: EmailModel<OrderConfirmationContent>) => {
   // until every sender has `displayId`, the id it sent, already shortened
   const orderNumber = order.displayId ?? order.orderId;
+  const yourOrder = orderNumber ? `Your order #${orderNumber}` : "Your order";
+  // what takes the items to the total; with any of them, the subtotal
+  // comes first so the rows add up
+  const adjustments = [
+    ...(order.discount ? [{ label: "Discount", value: `−${order.discount}` }] : []),
+    ...(order.shipping ? [{ label: "Shipping", value: order.shipping }] : []),
+    ...(order.tax ? [{ label: "Tax", value: order.tax }] : []),
+  ];
 
   return (
     <EmailLayout
-      preview={`Order #${orderNumber} is confirmed. Your tickets are on their way.`}
+      preview={`${yourOrder} is confirmed. Your tickets are on their way.`}
       title="Thanks for your order"
       brand={brand}
     >
       <Greeting name={recipient.name} />
       <Paragraph>
-        Your order <Strong>#{orderNumber}</Strong> is confirmed. Your tickets
-        will arrive in a separate email within a few minutes.
+        {orderNumber ? <>Your order <Strong>#{orderNumber}</Strong></> : "Your order"} is
+        confirmed. Your tickets will arrive in a separate email within a few minutes.
       </Paragraph>
 
       <Box className="pt-8">
         <BoxTitle detail={[edition?.name, order.orderDate].filter(Boolean).join(" · ")}>
           Order summary
         </BoxTitle>
-        {(order.items ?? []).map((item) => (
-          <BoxRow key={`${item.name}-${item.price}`}>
+        {(order.items ?? []).map((item, index) => (
+          <BoxRow key={index}>
             <Column className="py-4 align-top">
               <Text className="m-0 text-[16px] leading-[22px] text-[#222222] dark:text-white">
                 {item.name} × {item.quantity}
@@ -87,33 +98,25 @@ export const OrderConfirmationEmail = ({
             </Column>
           </BoxRow>
         ))}
-        {order.discount
-          ? (
-            <BoxRow>
-              <Column className="py-4 text-[16px] leading-[22px] text-[#6a6a6a] dark:text-[#b0b0b0]">
-                Discount
-              </Column>
-              <Column
-                align="right"
-                className="py-4 pl-4 text-right text-[16px] leading-[22px] text-[#222222] dark:text-white"
-              >
-                {`−${order.discount}`}
-              </Column>
-            </BoxRow>
-          )
+        <DetailsList
+          details={adjustments.length && order.subtotal
+            ? [{ label: "Subtotal", value: order.subtotal }, ...adjustments]
+            : adjustments}
+        />
+        {order.totalAmount
+          ? <TotalRow brand={brand} label="Total">{order.totalAmount}</TotalRow>
           : null}
-        <BoxRow>
-          <Column className="py-5 text-[16px] leading-[22px] font-bold text-[#222222] dark:text-white">
-            Total
-          </Column>
-          <Column
-            align="right"
-            className="py-5 text-right text-[22px] leading-[28px] font-bold"
-          >
-            <BrandFigure brand={brand}>{order.totalAmount}</BrandFigure>
-          </Column>
-        </BoxRow>
       </Box>
+
+      {order.orderLink
+        ? (
+          <Row className={fullWidth}>
+            <Column className="pt-8">
+              <EmailButton brand={brand} href={order.orderLink}>View your order</EmailButton>
+            </Column>
+          </Row>
+        )
+        : null}
     </EmailLayout>
   );
 };
@@ -140,6 +143,7 @@ OrderConfirmationEmail.PreviewProps = {
       orderId: "ord_0196a3c2-7b1e-7c40-9d2f-3a8e5b6c1d02",
       displayId: "5B6C1D02",
       orderDate: "2 May 2026 at 14:32",
+      subtotal: "€78.00",
       discount: "€10.00",
       totalAmount: "€68.00",
       items: [

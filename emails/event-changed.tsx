@@ -13,7 +13,7 @@ import {
   Paragraph,
   Strong,
 } from "../components/email-ui";
-import { congremBrand, type EmailModel } from "../models/email";
+import type { EmailModel } from "../models/email";
 
 export interface EventChangedContent {
   event: {
@@ -117,14 +117,15 @@ export const EventChangedEmail = ({
   return (
     <EmailLayout
       preview={`${eventTitle} ${what}. Your place is kept.`}
-      title={words ? `New ${words} for your event` : "Your event has been updated"}
+      // a non-breaking space, so the last word never sits alone on a line
+      title={words ? `New ${words} for your\u00a0event` : "Your event has been\u00a0updated"}
       brand={brand}
-      footerText={`You're getting this because you signed up for ${event.title ?? "this event"}. Questions? Write to us at ${brand.contact ?? congremBrand.contact}.`}
+      footerText={`You're getting this because you signed up for ${event.title ?? "this event"}.`}
     >
       <Greeting name={recipient.name} />
       <Paragraph>
         <Strong>{eventTitle}</Strong> {what}. Your place is kept, so
-        there&apos;s nothing you need to do.
+        there&apos;s nothing you need to&nbsp;do.
       </Paragraph>
 
       <Box className="pt-8">
