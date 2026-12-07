@@ -83,6 +83,33 @@ describe("templates", () => {
     expect(email.text).toContain("2 days · 13 – 14 Jun");
   });
 
+  it("attaches each ticket's QR code as an image, and keeps the code out of the HTML", async () => {
+    const ticket = (code: string, displayId?: string) => ({
+      attendee_name: "Alex",
+      attendee_email: "alex@example.com",
+      code,
+      displayId,
+      ticket: { valid_from: "2026-06-13T10:00:00Z", valid_until: "2026-06-14T20:00:00Z" },
+    });
+    const email = await renderTemplate(
+      "ticket-delivery",
+      { tickets: [ticket("secret-code-1", "8A1E7C30"), ticket("secret-code-2")] },
+      "alex@example.com",
+    );
+
+    expect(email.attachments.map(({ filename, contentId }) => ({ filename, contentId }))).toEqual([
+      { filename: "ticket-8A1E7C30.png", contentId: "ticket-qr-1" },
+      { filename: "ticket-2.png", contentId: "ticket-qr-2" },
+    ]);
+    // a PNG's signature
+    expect(email.attachments[0].content.subarray(1, 4).toString()).toBe("PNG");
+    expect(email.html).toContain('src="cid:ticket-qr-1"');
+    expect(email.html).toContain('src="cid:ticket-qr-2"');
+    expect(email.html).not.toContain("secret-code");
+    expect(email.html).not.toContain("qrserver");
+    expect(email.text).toContain("Ticket 8A1E7C30");
+  });
+
   it("shows an order's discount between the items and the total, only when there is one", async () => {
     const order = async (extra: object) =>
       (await renderTemplate(
@@ -101,6 +128,38 @@ describe("templates", () => {
     const discounted = await order({ discount: "€10.00" });
     expect(discounted).toMatch(/Weekend pass × 1[\s\S]*Discount[\s\S]*\u2212€10\.00[\s\S]*Total/);
     expect(await order({})).not.toContain("Discount");
+  });
+
+  it("leads the discount, shipping and tax with the subtotal, so the rows add up", async () => {
+    const order = async (extra: object) =>
+      (await renderTemplate(
+        "order-confirmation",
+        { order: { items: [{ name: "Weekend pass", quantity: 1, price: "€40.00" }], subtotal: "€40.00", totalAmount: "€35.00", ...extra } },
+        "alex@example.com",
+      )).text;
+
+    expect(await order({ discount: "€10.00", tax: "€5.00" }))
+      .toMatch(/Subtotal[\s\S]*€40\.00[\s\S]*Discount[\s\S]*Tax[\s\S]*€5\.00[\s\S]*Total/);
+    // without anything between the items and the total, the subtotal would only repeat them
+    expect(await order({})).not.toContain("Subtotal");
+  });
+
+  it("links to the order when there is a link, and never prints undefined", async () => {
+    const withLink = await renderTemplate(
+      "order-confirmation",
+      { order: { orderLink: "https://kijult.com/orders/1", totalAmount: "€40.00" } },
+      "alex@example.com",
+    );
+    expect(withLink.html).toContain('href="https://kijult.com/orders/1"');
+    expect(withLink.text).toContain("View your order");
+
+    const refund = await renderTemplate("order-refunded", {}, "alex@example.com");
+    const bare = await renderTemplate("order-confirmation", {}, "alex@example.com");
+    for (const email of [withLink, refund, bare]) {
+      expect(email.html).not.toContain("undefined");
+      expect(email.subject).not.toContain("undefined");
+    }
+    expect(refund.subject).toBe("Your refund is on its way");
   });
 
   it("leads a ticket with its title when the attendee has no name", async () => {

@@ -152,6 +152,26 @@ export const BrandFigure = ({
   </span>
 );
 
+/** The last row of a `Box`: the figure the email is about, a total or a refund. */
+export const TotalRow = ({
+  brand,
+  label,
+  children,
+}: {
+  brand: EmailBrand;
+  label: string;
+  children: ReactNode;
+}) => (
+  <BoxRow>
+    <Column className="py-5 text-[16px] leading-[22px] font-bold text-[#222222] dark:text-white">
+      {label}
+    </Column>
+    <Column align="right" className="py-5 pl-4 text-right text-[22px] leading-[28px] font-bold">
+      <BrandFigure brand={brand}>{children}</BrandFigure>
+    </Column>
+  </BoxRow>
+);
+
 /** The primary action, in the brand colour; full width on a phone. */
 export const EmailButton = ({
   brand,
@@ -162,12 +182,13 @@ export const EmailButton = ({
   href: string;
   children: ReactNode;
 }) => {
-  const { color, onColor } = brandColors(brand);
+  const { color, onColor, edge } = brandColors(brand);
   return (
     <Button
       href={href}
-      className="brand-fill mobile:block mobile:w-full box-border rounded-[12px] px-7 py-[14px] text-center text-[17px] leading-[22px] font-semibold no-underline"
-      style={{ backgroundColor: color, color: onColor }}
+      className="brand-fill mobile:block mobile:w-full box-border rounded-[12px] px-[27px] py-[13px] text-center text-[17px] leading-[22px] font-semibold no-underline"
+      // the outline is the fill itself unless the fill is too pale for the page
+      style={{ backgroundColor: color, color: onColor, border: `1px solid ${edge}` }}
     >
       {children}
     </Button>

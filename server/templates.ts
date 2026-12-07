@@ -19,6 +19,8 @@ import OrderRefundedEmail, {
 import TicketDeliveryEmail, {
   type TicketDeliveryContent,
 } from "../emails/ticket-delivery";
+import { qrPng } from "../components/qr";
+import { qrcodeSize } from "../components/qr-ticket-card";
 import {
   brandFromTenant,
   type EmailModel,
@@ -57,6 +59,10 @@ interface TemplateEntry<Content> {
   Component: ComponentType<EmailModel<Content>>;
   toModel: (data: EmailData, to: string) => EmailModel<Content>;
   subject: (model: EmailModel<Content>) => string;
+  /** Images sent with the email, that its HTML shows by `cid:`. */
+  attachments?: (model: EmailModel<Content>) => Promise<
+    { filename: string; content: Buffer; contentId: string }[]
+  >;
 }
 
 // infers `Content` per entry, so each `toModel` and `subject` is checked against its template
@@ -79,10 +85,20 @@ export const templates = {
     Component: TicketDeliveryEmail,
     toModel: (data, to) => ({
       ...shared(data, to),
-      content: { edition: data.edition, tickets: data.tickets ?? [] },
+      content: {
+        edition: data.edition,
+        // each QR code goes with the email as an image, not a link to one
+        tickets: (data.tickets ?? []).map((ticket, i) => ({ ...ticket, qrSrc: `cid:ticket-qr-${i + 1}` })),
+      },
     }),
     subject: ({ content }) =>
-      `Your tickets for ${content.edition?.name ?? "your event"}`,
+      content.edition?.name ? `Your tickets for ${content.edition.name}` : "Your tickets",
+    attachments: ({ content }) =>
+      Promise.all(content.tickets.map(async (ticket, i) => ({
+        filename: `ticket-${ticket.displayId ?? i + 1}.png`,
+        content: await qrPng(ticket.code, qrcodeSize),
+        contentId: `ticket-qr-${i + 1}`,
+      }))),
   }),
   "order-confirmation": template<OrderConfirmationContent>({
     Component: OrderConfirmationEmail,
@@ -99,8 +115,8 @@ export const templates = {
       ...shared(data, to),
       content: { refund: data.refund ?? {} },
     }),
-    subject: ({ content }) =>
-      `Your refund of ${content.refund.refundAmount ?? "your amount"} is on its way`,
+    subject: ({ content: { refund } }) =>
+      refund.refundAmount ? `Your refund of ${refund.refundAmount} is on its way` : "Your refund is on its way",
   }),
   "event-changed": template<EventChangedContent>({
     Component: EventChangedEmail,
@@ -141,10 +157,14 @@ export function isEmailType(value: string | undefined): value is EmailType {
   return value !== undefined && value in templates;
 }
 
-/** Maps `data` to the template's model and renders it, with the default subject. */
+/** Maps `data` to the template's model and renders it, with the default subject and its images. */
 export async function renderTemplate(type: EmailType, data: EmailData, to: string) {
   // each entry is checked on its own above; here only the shared shape matters
-  const { Component, toModel, subject } = templates[type] as unknown as TemplateEntry<unknown>;
+  const { Component, toModel, subject, attachments } = templates[type] as unknown as TemplateEntry<unknown>;
   const model = toModel(data, to);
-  return { subject: subject(model), ...(await renderEmail(Component, model)) };
+  return {
+    subject: subject(model),
+    attachments: (await attachments?.(model)) ?? [],
+    ...(await renderEmail(Component, model)),
+  };
 }

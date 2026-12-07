@@ -42,6 +42,9 @@ Common building blocks live in `components`:
   is no web font, so every client shows the same type.
 - `qr-ticket-card.tsx`, a ticket as a stub: who and when, a dashed tear line,
   and the QR code on white.
+- `qr.ts`, the QR code of a ticket: a PNG the server attaches to the email and
+  the template shows by `cid:`, so it never goes to a QR service and shows
+  where remote images are blocked. The preview draws it as an inline SVG.
 
 Gmail, Apple Mail and Outlook.com must render the emails without visible
 degradation; Outlook for Windows gets a plain fallback (square corners).

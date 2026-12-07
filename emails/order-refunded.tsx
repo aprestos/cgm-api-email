@@ -1,19 +1,17 @@
-import { Column, Row } from "react-email";
+import { Link } from "react-email";
 
 import { EmailLayout } from "../components/email-layout";
 import {
   Box,
   BoxTitle,
-  BrandFigure,
   DetailsList,
-  EmailButton,
-  fullWidth,
   Greeting,
   Paragraph,
   Strong,
+  TotalRow,
 } from "../components/email-ui";
 import { shortId } from "../components/order.helper";
-import { congremBrand, type EmailModel } from "../models/email";
+import type { EmailModel } from "../models/email";
 
 export interface OrderRefundedContent {
   refund: {
@@ -35,46 +33,42 @@ export const OrderRefundedEmail = ({
   content: { refund },
 }: EmailModel<OrderRefundedContent>) => {
   // until every sender has `displayId`, a short form of the id
-  const orderNumber = refund.displayId ?? (refund.orderId ? shortId(refund.orderId) : "");
+  const orderNumber = refund.displayId ?? (refund.orderId ? shortId(refund.orderId) : undefined);
+  const amount = refund.refundAmount;
 
   return (
     <EmailLayout
-      preview={`Your refund of ${refund.refundAmount} is on its way`}
+      preview={amount ? `Your refund of ${amount} is on its way` : "Your refund is on its way"}
       title="Your refund is on its way"
       brand={brand}
-      footerText={`Questions about your refund? Write to us at ${brand.contact ?? congremBrand.contact}.`}
     >
       <Greeting name={recipient.name} />
       <Paragraph>
-        We&apos;ve refunded <Strong>{refund.refundAmount}</Strong> for order{" "}
-        <Strong>{orderNumber}</Strong>. Depending on your bank or card issuer,
-        it can take 5–10 business days to show up in your account.
+        We&apos;ve refunded {amount ? <><Strong>{amount}</Strong> for order</> : "your order"}
+        {orderNumber ? <> <Strong>#{orderNumber}</Strong></> : null}. Depending on your bank
+        or card issuer, it can take 5–10 business days to show up in your account.
       </Paragraph>
 
       <Box className="pt-8">
         <BoxTitle detail={refund.refundDate}>Refund details</BoxTitle>
         <DetailsList
           details={[
-            {
-              label: "Amount",
-              value: <BrandFigure brand={brand}><b>{refund.refundAmount}</b></BrandFigure>,
-            },
-            { label: "Order", value: orderNumber },
+            ...(orderNumber ? [{ label: "Order", value: `#${orderNumber}` }] : []),
             ...(refund.reason ? [{ label: "Reason", value: refund.reason }] : []),
           ]}
         />
+        {amount ? <TotalRow brand={brand} label="Refunded">{amount}</TotalRow> : null}
       </Box>
 
       {refund.supportUrl
         ? (
-          <Row className={fullWidth}>
-            <Column className="pt-8">
-                <Paragraph className="mb-5">
-                  Something not right? Our support team is happy to help.
-                </Paragraph>
-                <EmailButton brand={brand} href={refund.supportUrl}>Contact support</EmailButton>
-            </Column>
-          </Row>
+          <Paragraph muted className="mt-6">
+            Something not right?{" "}
+            <Link href={refund.supportUrl} className="text-[#222222] underline dark:text-white">
+              Contact support
+            </Link>
+            .
+          </Paragraph>
         )
         : null}
     </EmailLayout>

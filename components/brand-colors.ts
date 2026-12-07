@@ -39,55 +39,67 @@ export const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
+/** White or ink, whichever reads better on `fill`. */
+const textOn = (fill: string) =>
+  contrast(fill, "#ffffff") >= contrast(fill, ink) ? "#ffffff" : ink;
+
+/** `hex` mixed with `toward` in 10% steps until `done` holds. */
+const shift = (hex: string, toward: string, done: (c: string) => boolean) => {
+  let c = hex;
+  for (let amount = 0.1; !done(c); amount += 0.1) c = mix(hex, toward, amount);
+  return c;
+};
+
 export function brandColors(brand: EmailBrand) {
   // without a colour of its own, a tenant gets neutral ink, not congrem's;
   // in dark mode that ink turns light, rather than a grey that looks disabled
   const brandColor = brand.theme?.brandColor;
   const neutral = !/^#[0-9a-f]{6}$/i.test(brandColor ?? "");
-  const color = neutral ? ink : brandColor!;
+  const base = neutral ? ink : brandColor!;
 
-  // the brand colour as text on white, darkened until it is readable
-  let text = color;
-  for (let amount = 0.1; contrast(text, "#ffffff") < 4.5; amount += 0.1) {
-    text = mix(color, ink, amount);
-  }
+  // the button: the brand colour, darkened only when neither white nor ink
+  // reads on it (a mid pink or violet)
+  const color = shift(base, ink, (c) => contrast(c, textOn(c)) >= 4.5);
+  // the bar, and the button's outline: the fill, darkened until it stands
+  // out from the white page, so a pale yellow keeps its fill with an edge
+  const edge = shift(color, ink, (c) => contrast(c, "#ffffff") >= 3);
 
-  // and as text on the dark page, lightened until it is readable
-  let darkText = neutral ? "#ffffff" : color;
-  for (let amount = 0.1; contrast(darkText, darkPage) < 4.5; amount += 0.1) {
-    darkText = mix(color, "#ffffff", amount);
-  }
-
-  // the bar and the button on the dark page: the colour itself when it
-  // stands out from the page, else the lightened one
-  const darkFill = neutral ? "#e5e5e5" : contrast(color, darkPage) >= 3 ? color : darkText;
+  // the button on the dark page keeps its fill, with a lightened outline
+  // when it would sink into the page (a navy); the neutral ink turns light
+  const darkFill = neutral ? "#e5e5e5" : color;
+  const darkEdge = shift(darkFill, "#ffffff", (c) => contrast(c, darkPage) >= 3);
 
   return {
-    /** The bar under the title and the button. */
+    /** The button's fill. */
     color,
     /** Text on `color`. */
-    onColor: contrast(color, "#ffffff") >= contrast(color, ink) ? "#ffffff" : ink,
+    onColor: textOn(color),
+    /** The bar under the title and the button's outline. */
+    edge,
     /** The brand colour as text on white: a total, links. */
-    text,
+    text: shift(base, ink, (c) => contrast(c, "#ffffff") >= 4.5),
     /** `text` on the dark page. */
-    darkText,
-    /** `color` and `onColor` on the dark page. */
+    darkText: neutral ? "#ffffff" : shift(base, "#ffffff", (c) => contrast(c, darkPage) >= 4.5),
+    /** `color`, `onColor` and `edge` on the dark page. */
     darkFill,
-    darkOnFill: contrast(darkFill, "#ffffff") >= contrast(darkFill, ink) ? "#ffffff" : ink,
+    darkOnFill: textOn(darkFill),
+    darkEdge,
   };
 }
 
 /**
  * The dark-mode brand colours, for the email's <head>: an inline style can
- * not change with the colour scheme, so the elements with the `brand-text`
- * or `brand-fill` class get theirs from here.
+ * not change with the colour scheme, so the elements with the `brand-text`,
+ * `brand-fill` (the button) or `brand-edge` (the bar) class get theirs from
+ * here.
  */
 export function brandCss(brand: EmailBrand) {
-  const { darkText, darkFill, darkOnFill } = brandColors(brand);
+  const { darkText, darkFill, darkOnFill, darkEdge } = brandColors(brand);
   return `
   @media (prefers-color-scheme: dark) {
     .brand-text { color: ${darkText} !important; }
-    .brand-fill { background-color: ${darkFill} !important; color: ${darkOnFill} !important; }
+    .brand-fill { background-color: ${darkFill} !important; color: ${darkOnFill} !important; border-color: ${darkEdge} !important; }
+    .brand-edge { background-color: ${darkEdge} !important; }
   }
 `;
 }

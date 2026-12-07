@@ -88,7 +88,7 @@ components:
     textColor: "{colors.page}"
     typography: "{typography.button}"
     rounded: "{rounded.button}"
-    padding: "14px 28px"
+    padding: "13px 27px (inside a 1px edge outline)"
   brand-bar:
     backgroundColor: "{colors.brand-congrem}"
     rounded: "{rounded.bar}"
@@ -162,9 +162,18 @@ A neutral grey ramp on white, with exactly one chromatic voice: the tenant's bra
 - **Code Well** (`code-well` / `code-well-dark`): the filled, unoutlined tray behind a sign-in code.
 
 ### Named Rules
-**The Derived Voice Rule.** The brand colour is input, not output. `brandColors(brand)` returns `color` (bar, button fill), `onColor` (white or on-brand ink, whichever contrasts more), `text` (the colour darkened toward ink in 10% steps until it reaches 4.5:1 on white), `darkText` (lightened toward white until 4.5:1 on the night page), `darkFill` (`color` if it reaches 3:1 on the night page, else `darkText`) and `darkOnFill`. Examples from the build: #1F7A5C keeps itself everywhere with white on fill and lightens to #4c957d as dark text; pale yellow #F5C400 takes ink on fill and darkens to #866e0f as text on white; the ink fallback turns light in dark mode: #e5e5e5 fill with ink text, white figures. Never pick a text or fill colour by eye.
+**The Derived Voice Rule.** The brand colour is input, not output. `brandColors(brand)` returns, every step a 10% mix:
+- `color`, the button fill: the brand colour, darkened toward ink only when neither white nor ink reaches 4.5:1 on it (a mid pink or violet);
+- `onColor`: white or ink, whichever contrasts more with `color`, always at least 4.5:1;
+- `edge`, the bar and the button's 1px outline: `color` darkened until it reaches 3:1 on white, so a pale fill keeps its colour and gains an edge;
+- `text`: the brand colour darkened until it reaches 4.5:1 on white;
+- `darkText`: lightened until 4.5:1 on the night page;
+- `darkFill` / `darkOnFill`: `color` and its text, kept on the night page (the ink fallback turns #e5e5e5 with ink text);
+- `darkEdge`: `darkFill` lightened until it reaches 3:1 on the night page, so a navy keeps its fill with a lighter outline instead of washing out to a grey that looks disabled.
 
-**The Head-Borne Dark Rule.** Brand colours are inline styles (Tailwind only knows colours it was compiled with), and an inline style cannot follow the colour scheme. Dark-mode brand values ship once in `<head>` through `brandCss(brand)`: any element carrying the brand colour as text gets the `brand-text` class; any element filled with it (bar, button) gets `brand-fill`.
+Examples from the build: #1F7A5C keeps itself everywhere with white on fill; pale yellow #F5E663 keeps its fill with ink text and a #8c8443 edge and bar; pink #E0457B darkens to #cd4272 so white reads on it; navy #0B1F3A stays navy in dark mode with a #6d7989 outline. Never pick a text or fill colour by eye.
+
+**The Head-Borne Dark Rule.** Brand colours are inline styles (Tailwind only knows colours it was compiled with), and an inline style cannot follow the colour scheme. Dark-mode brand values ship once in `<head>` through `brandCss(brand)`: any element carrying the brand colour as text gets the `brand-text` class; the button gets `brand-fill` (fill, text and outline); the bar gets `brand-edge`.
 
 **The Three Places Rule.** The tenant colour appears on the title bar, the primary button and at most one figure or link per email. Neutrals carry everything else.
 
@@ -179,11 +188,12 @@ A neutral grey ramp on white, with exactly one chromatic voice: the tenant's bra
 - **Headline** (700, 32px/38px, -0.01em; 26px/32px at 480px and below): the email's title, one per email, directly over the brand bar.
 - **Code** (700, 40px/48px, 0.25em tracking with a matching text-indent to re-centre; 32px/40px on phone): the sign-in code only.
 - **Figure** (700, 22px/28px): the order total, in the brand text colour.
-- **Title** (700, 20px/26px): box titles, the attendee name on a ticket stub, and the text logo when a brand has no logo image.
+- **Title** (700, 20px/26px): box titles and the attendee name on a ticket stub.
+- **Wordmark** (600, 16px/24px, muted): the brand's name in place of a logo image, a signature quieter than the headline under it.
 - **Body** (400, 17px/26px): the note. Strong ink in light, #e5e5e5 in dark; emphasis is bold in strong ink or white.
 - **Row** (400, 16px/22px): detail rows and line items (labels muted, values strong), event date and venue, ticket validity.
 - **Body Muted** (400, 15px/24px): what comes after the point of the email: security notes, "you can safely ignore this".
-- **Label** (400, 14px/20px; 22px line in the footer): box-title detail, item category, ticket "n of m", ticket code, footer.
+- **Label** (400, 14px/20px; 22px line in the footer): box-title detail, item category, ticket "n of m", ticket number, footer.
 - **Button** (600, 17px/22px).
 
 ### Named Rules
@@ -193,7 +203,7 @@ A neutral grey ramp on white, with exactly one chromatic voice: the tenant's bra
 
 ## Layout
 
-One column, `max-width: 580px`, centred on a full-width page section, padded 48px top and bottom and 32px at the sides; at 480px and below the padding tightens to 32px and 24px. The order is fixed: logo (40px tall, at most 200px wide, linked to the brand URL), title 40px below (32px on phone), the bar 16px under the title, content 32px under the bar, then a hairline-topped footer 48px below the content with 32px inside it (social icons 18px PNGs, then two 14px muted lines).
+One column, `max-width: 580px`, centred on a full-width page section, padded 48px top and bottom and 32px at the sides; at 480px and below the padding tightens to 32px and 24px. The order is fixed: logo (40px tall, at most 200px wide, linked to the brand URL when there is one), title 40px below (32px on phone), the bar 16px under the title, content 32px under the bar, then a hairline-topped footer 48px below the content with 32px inside it (social icons 18px PNGs, then two 14px muted lines).
 
 Content rhythm runs on a 4px base with 16, 24 and 32px as the working steps: 16px between the greeting and the note and between stacked ticket stubs, 24px around a button or code well, 32px before a box. Blocks in `email-ui.tsx` never set their own outer margin; the template spaces them through `className`, because two Tailwind classes for the same property do not override in a predictable order.
 
@@ -219,7 +229,7 @@ Soft, consistent rounding. Boxes, ticket stubs and the code well round at 16px; 
 ### Buttons
 Calm and full: a solid, rounded block of the tenant colour.
 - **Shape:** gently rounded (12px).
-- **Primary:** brand `color` fill with `onColor` text, 14px × 28px padding, semibold 17px, no underline, centred text. Carries `brand-fill` so dark mode swaps in `darkFill` / `darkOnFill`. Full width at 480px and below.
+- **Primary:** brand `color` fill with `onColor` text and a 1px `edge` outline (the fill itself unless the fill is too pale for the page), 13px × 27px padding inside it, semibold 17px, no underline, centred text. Carries `brand-fill` so dark mode swaps in `darkFill` / `darkOnFill` / `darkEdge`. Full width at 480px and below.
 - **Hover / Focus:** none; email clients do not reliably render interactive states.
 - **Secondary:** none. A fallback for a link the button carries is a muted 14px line plus the URL as a brand-text link (`break-all`, no underline) under a hairline.
 
@@ -231,24 +241,27 @@ Calm and full: a solid, rounded block of the tenant colour.
 - **Internal Padding:** 24px at the sides (20px on phone). A **box title** (bold 20px, optional 14px muted detail line 4px under it) sits in 20px top / 12px bottom padding; each **row** below it starts with a hairline and pads 16px vertically (20px for the total row). Detail rows put a muted label left and a strong value right-aligned.
 
 ### Brand Bar
-The system's one signature: a 48×4 bar, 2px rounded, in the brand `color`, left-aligned 16px under the title. It is a table cell with `font-size: 0; line-height: 0` and a non-breaking space so every client keeps its height, and it carries `brand-fill`.
+The system's one signature: a 48×4 bar, 2px rounded, in the brand `edge` (the brand colour, darkened only when it would not show on white), left-aligned 16px under the title. It is a table cell with `font-size: 0; line-height: 0` and a non-breaking space so every client keeps its height, and it carries `brand-edge`.
 
 ### Code Well
 A 16px-rounded tray in the code-well grey, 24px vertical padding, centred, holding the sign-in code in the Code style. No outline; the fill alone sets it apart.
 
 ### Ticket Stub
-A box holding one ticket. Upper part: attendee name (Title) with "n of m" right-aligned in a 72px muted column, then the ticket title and validity as one Row-size line joined with " · ". Then a 1px dashed hairline tear (inline), and a white lower part, white in dark mode too, with the QR code centred at 220px (rendered at 440px, shrinking on narrow phones) and its code in 14px muted grey under it. The quiet zone lives inside the PNG (`margin=32`) so the code keeps its light surround even where a client darkens the white background.
+A box holding one ticket. Upper part: attendee name (Title) with "n of m" right-aligned in a 72px muted column (left out when the email has one ticket), then the ticket title and validity as one Row-size line joined with " · ". Then a 1px dashed hairline tear (inline), and a white lower part, white in dark mode too, with the QR code centred at 256px (a 512px PNG, shrinking on narrow phones) and "Ticket <number>" in 14px muted grey under it. The QR is generated by this server (`components/qr.ts`) and attached to the email by `cid:`, so it shows where remote images are blocked and the ticket code never goes to a third party; the React Email preview draws it as an inline SVG instead. The quiet zone (4 modules) lives inside the image so the code keeps its light surround even where a client darkens the white background.
+
+### Total Row
+The last row of a box, for the figure the email is about (an order total, a refund): a bold 16px label and the amount at 22px bold in the brand `text` colour, with 20px vertical padding.
 
 ### Changed Row
 For an email about a change (`event-changed`): a box row with a muted label in an 88px column and the value left-aligned beside it. A changed value is bold, with a 14px muted line under it reading "Was" and the old value struck through; the word "Was" keeps the meaning for screen readers, which skip the strike. Unchanged rows stay regular weight with no second line. No brand colour on the change: the title already names it ("New date and place for your event").
 
 ### Footer
-Hairline rule, optional social icons (18px PNGs from public storage, with alt text), the contact line and the copyright, both 14px muted.
+Hairline rule, optional social icons (18px PNGs from public storage, with alt text), an optional line of the email's own (why it was sent, a privacy note), the contact line with the address as a `mailto:` link, and the copyright, all 14px muted. Every email keeps the contact line.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** derive every brand use through `brandColors(brand)` and mark it `brand-text` or `brand-fill` so dark mode follows.
+- **Do** derive every brand use through `brandColors(brand)` and mark it `brand-text`, `brand-fill` or `brand-edge` so dark mode follows.
 - **Do** keep the tenant colour to the bar, the button and one figure or link.
 - **Do** group facts in one 16px-rounded hairline box with a bold 20px title and hairline rows.
 - **Do** keep the QR on white with its quiet zone inside the image, in every mode.

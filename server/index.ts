@@ -90,6 +90,7 @@ app.post("/emails", async (c) => {
     replyTo,
     html: email.html,
     text: email.text,
+    attachments: email.attachments,
   });
 
   if (error) {

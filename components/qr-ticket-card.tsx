@@ -2,8 +2,8 @@ import { Column, Img, Row, Section, Text } from "react-email";
 
 import { fullWidth, line } from "./email-ui";
 
-// the code itself about 190px: the rest is the quiet zone in the image
-const qrcodeSize: number = 256;
+// the code itself about 200px: the rest is the quiet zone in the image
+export const qrcodeSize = 256;
 
 /**
  * A ticket as a stub: who and when on top, then under a dashed tear line the
@@ -16,7 +16,7 @@ export const QrTicketCard = ({
   attendeeName,
   title,
   validity,
-  ticketCode,
+  qrSrc,
   displayId,
   className,
 }: {
@@ -28,10 +28,10 @@ export const QrTicketCard = ({
   title: string;
   /** The days it admits, like "13 Jun, 14 Jun". */
   validity?: string;
-  /** What the QR code encodes. */
-  ticketCode: string;
-  /** The ticket number printed under the code. */
-  displayId: string;
+  /** The QR code image: `cid:` of the PNG attached to the email (`qr.ts`). */
+  qrSrc: string;
+  /** The ticket number printed under the code, for staff to type in. */
+  displayId?: string;
   className?: string;
 }) => {
   const name = attendeeName?.trim();
@@ -48,12 +48,16 @@ export const QrTicketCard = ({
                 <Column className="align-top text-[20px] leading-[26px] font-bold text-[#222222] dark:text-white">
                   {name || title}
                 </Column>
-                <Column
-                  align="right"
-                  className="w-[72px] text-right align-top text-[14px] leading-[26px] text-[#6a6a6a] dark:text-[#b0b0b0]"
-                >
-                  {position} of {count}
-                </Column>
+                {count > 1
+                  ? (
+                    <Column
+                      align="right"
+                      className="w-[72px] text-right align-top text-[14px] leading-[26px] text-[#6a6a6a] dark:text-[#b0b0b0]"
+                    >
+                      {position} of {count}
+                    </Column>
+                  )
+                  : null}
               </Row>
               {details
                 ? (
@@ -73,18 +77,20 @@ export const QrTicketCard = ({
               style={{ borderTop: "1px dashed #dddddd" }}
             >
               <Img
-                // the quiet zone is in the image (`margin`), so the code keeps its
-                // light surround where a client darkens the white background
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=${qrcodeSize * 2}x${qrcodeSize * 2}&margin=32&data=${encodeURIComponent(ticketCode)}`}
-                alt={`QR code for ticket ${displayId}`}
+                src={qrSrc}
+                alt={`QR code for ${displayId ? `ticket ${displayId}` : name || title}`}
                 width={qrcodeSize}
                 height={qrcodeSize}
                 // shrinks with the stub on a phone narrower than the code
                 className="mx-auto block h-auto max-w-full"
               />
-              <Text className="m-0 mb-2 text-[14px] leading-[20px] text-[#6a6a6a]">
-                {displayId}
-              </Text>
+              {displayId
+                ? (
+                  <Text className="m-0 mb-2 text-[14px] leading-[20px] text-[#6a6a6a]">
+                    Ticket {displayId}
+                  </Text>
+                )
+                : null}
             </Column>
           </Row>
         </Section>

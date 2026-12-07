@@ -60,11 +60,16 @@ export const EmailLayout = ({
   preview: string;
   title: string;
   brand: EmailBrand;
+  /** A line of the email's own above the contact line, like why it was sent. */
   footerText?: string;
   children: ReactNode;
 }) => {
   const { name: brandName, logoUrl, url, socialNetworks } = brand;
   const socials = socialLinks.filter(({ network }) => socialNetworks?.[network]);
+  const contact = brand.contact ?? congremBrand.contact;
+  const logo = (
+    <Img src={logoUrl} alt={brandName} height={40} className="block h-[40px] w-auto max-w-[200px]" />
+  );
 
   return (
     <Tailwind config={emailTailwindConfig}>
@@ -89,17 +94,14 @@ export const EmailLayout = ({
               <Container className="mx-auto w-full max-w-[516px]">
                 {logoUrl
                   ? (
-                    <Link href={url}>
-                      <Img
-                        src={logoUrl}
-                        alt={brandName}
-                        height={40}
-                        className="block h-[40px] w-auto max-w-[200px]"
-                      />
-                    </Link>
+                    url
+                      ? <Link href={url}>{logo}</Link>
+                      : logo
                   )
                   : (
-                    <Text className="m-0 text-[20px] leading-[28px] font-bold text-[#222222] dark:text-white">
+                    // the name in place of a logo: a signature, quieter than
+                    // the title under it, so it does not read as a second heading
+                    <Text className="m-0 text-[16px] leading-[24px] font-semibold text-[#6a6a6a] dark:text-[#b0b0b0]">
                       {brandName}
                     </Text>
                   )}
@@ -116,12 +118,12 @@ export const EmailLayout = ({
                     <Section
                       align="left"
                       width={48}
-                      className="brand-fill"
+                      className="brand-edge"
                       style={{
                         width: 48,
                         height: 4,
                         borderRadius: 2,
-                        backgroundColor: brandColors(brand).color,
+                        backgroundColor: brandColors(brand).edge,
                         fontSize: 0,
                         lineHeight: 0,
                       }}
@@ -160,11 +162,21 @@ export const EmailLayout = ({
                         </Row>
                       )
                       : null}
+                    {footerText
+                      ? (
+                        <Text className="m-0 mb-2 text-[14px] leading-[22px] text-[#6a6a6a] dark:text-[#b0b0b0]">
+                          {footerText}
+                        </Text>
+                      )
+                      : null}
                     <Text className="m-0 text-[14px] leading-[22px] text-[#6a6a6a] dark:text-[#b0b0b0]">
-                      {footerText ??
-                        `Have a question? Write to us at ${
-                          brand.contact ?? congremBrand.contact
-                        }.`}
+                      Have a question? Write to us at{" "}
+                      <Link
+                        href={`mailto:${contact}`}
+                        className="text-[#6a6a6a] underline dark:text-[#b0b0b0]"
+                      >
+                        {contact}
+                      </Link>.
                     </Text>
                     <Text className="m-0 mt-2 text-[14px] leading-[22px] text-[#6a6a6a] dark:text-[#b0b0b0]">
                       © {new Date().getFullYear()} {brandName}. All rights reserved.
