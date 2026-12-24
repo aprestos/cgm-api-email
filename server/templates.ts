@@ -16,6 +16,9 @@ import OrderConfirmationEmail, {
 import OrderRefundedEmail, {
   type OrderRefundedContent,
 } from "../emails/order-refunded";
+import TeamInvitationEmail, {
+  type TeamInvitationContent,
+} from "../emails/team-invitation";
 import TicketDeliveryEmail, {
   type TicketDeliveryContent,
 } from "../emails/ticket-delivery";
@@ -48,6 +51,8 @@ export interface EmailData {
   /** event-changed */
   event?: EventChangedContent["event"];
   session?: EventChangedContent["session"];
+  /** team-invitation */
+  invitation?: TeamInvitationContent;
   /** sign-in-code */
   code?: string;
   /** password-reset */
@@ -130,6 +135,14 @@ export const templates = {
         ? `New ${words} for ${event.title ?? "your event"}`
         : `${event.title ?? "Your event"} has been updated`;
     },
+  }),
+  "team-invitation": template<TeamInvitationContent>({
+    Component: TeamInvitationEmail,
+    toModel: (data, to) => {
+      if (!data.invitation?.signInUrl) throw new Error("A team-invitation email needs `invitation.signInUrl`.");
+      return { ...shared(data, to), content: data.invitation };
+    },
+    subject: ({ brand }) => `You've been added to the ${brand.name} team`,
   }),
   "sign-in-code": template<SignInCodeContent>({
     Component: SignInCodeEmail,

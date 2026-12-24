@@ -299,6 +299,26 @@ describe("templates", () => {
     expect(reset.text).toContain("https://project-ref.supabase.co/auth/v1/verify?token=t&type=recovery");
   });
 
+  it("invites someone to the team, by name when there is an inviter", async () => {
+    const signInUrl = "https://kijult.com/auth/sign-in?email=alex%40example.com&redirect=%2Fadmin";
+    const invite = (invitation: object) =>
+      renderTemplate(
+        "team-invitation",
+        { tenant: { name: "Kijult Weekend" }, invitation: { role: "staff", signInUrl, ...invitation } },
+        "alex@example.com",
+      );
+
+    const staff = await invite({ inviterName: "Sam Rivera" });
+    expect(staff.subject).toBe("You've been added to the Kijult Weekend team");
+    expect(staff.text).toContain("Sam Rivera added you to the Kijult Weekend team as staff.");
+    expect(staff.text).toContain("Sign in with alex@example.com.");
+    expect(staff.html).toContain(`href="${signInUrl.replace("&", "&amp;")}"`);
+
+    expect((await invite({ role: "admin" })).text)
+      .toContain("You've been added to the Kijult Weekend team as an admin.");
+    await expect(renderTemplate("team-invitation", {}, "alex@example.com")).rejects.toThrow("signInUrl");
+  });
+
   it("refuses an auth email without its code or link", async () => {
     await expect(renderTemplate("sign-in-code", {}, "alex@example.com")).rejects.toThrow("code");
     await expect(renderTemplate("password-reset", {}, "alex@example.com")).rejects.toThrow("resetUrl");
@@ -333,6 +353,7 @@ describe("templates", () => {
         startsAt: "2026-06-14T15:00:00+01:00",
         previous: { place: "Hall A" },
       },
+      invitation: { role: "staff" as const, signInUrl: "https://example.com/auth/sign-in" },
     };
 
     for (const type of emailTypes) {
