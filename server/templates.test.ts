@@ -83,31 +83,29 @@ describe("templates", () => {
     expect(email.text).toContain("2 days · 13 – 14 Jun");
   });
 
-  it("says who a ticket is from when someone else bought it", async () => {
+  it("tells an attendee who their ticket is from", async () => {
     const ticket = {
       attendee_name: "Alex",
       attendee_email: "alex@example.com",
       code: "TCK-1",
       ticket: { valid_from: "2026-06-13T10:00:00Z", valid_until: "2026-06-14T20:00:00Z" },
     };
-    const deliver = (tickets: (typeof ticket)[], gift?: { buyerName?: string }) =>
+    const receive = (tickets: (typeof ticket)[], buyerName?: string) =>
       renderTemplate(
-        "ticket-delivery",
-        { edition: { name: "Summer Fest" }, tickets, gift },
+        "ticket-received",
+        { edition: { name: "Summer Fest" }, tickets, buyerName },
         "alex@example.com",
       );
 
-    const one = await deliver([ticket], { buyerName: "Sam Rivera" });
+    const one = await receive([ticket], "Sam Rivera");
     expect(one.subject).toBe("Sam Rivera got you a ticket for Summer Fest");
-    expect(one.text).toContain("Sam Rivera got you this ticket for Summer Fest.");
+    expect(one.text).toContain("Sam Rivera got you a ticket for Summer Fest.");
+    expect(one.html).not.toContain("Your tickets are here");
+    expect(one.html).not.toContain("TCK-1");
+    expect(one.attachments.map(({ contentId }) => contentId)).toEqual(["ticket-qr-1"]);
 
-    const two = await deliver([ticket, { ...ticket, code: "TCK-2" }], {});
+    const two = await receive([ticket, { ...ticket, code: "TCK-2" }], " ");
     expect(two.subject).toBe("Someone got you tickets for Summer Fest");
-    expect(two.text).toContain("Someone got you these tickets for Summer Fest.");
-
-    const own = await deliver([ticket]);
-    expect(own.subject).toBe("Your tickets for Summer Fest");
-    expect(own.text).not.toContain("got you");
   });
 
   it("attaches each ticket's QR code as an image, and keeps the code out of the HTML", async () => {

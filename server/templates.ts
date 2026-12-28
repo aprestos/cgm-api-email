@@ -19,11 +19,14 @@ import OrderRefundedEmail, {
 import TeamInvitationEmail, {
   type TeamInvitationContent,
 } from "../emails/team-invitation";
-import TicketDeliveryEmail, {
-  type TicketDeliveryContent,
-} from "../emails/ticket-delivery";
+import TicketDeliveryEmail from "../emails/ticket-delivery";
+import TicketReceivedEmail, {
+  type TicketReceivedContent,
+  ticketReceivedSummary,
+} from "../emails/ticket-received";
 import { qrPng } from "../components/qr";
 import { qrcodeSize } from "../components/qr-ticket-card";
+import type { TicketsContent } from "../components/tickets";
 import {
   brandFromTenant,
   type EmailModel,
@@ -44,12 +47,13 @@ export interface EmailData {
   customer?: { name?: string; email?: string };
   /** ticket-delivery only, older name of `customer.name`. */
   customerName?: string;
-  edition?: TicketDeliveryContent["edition"];
+  edition?: TicketsContent["edition"];
   order?: OrderConfirmationContent["order"];
   refund?: OrderRefundedContent["refund"];
-  tickets?: TicketDeliveryContent["tickets"];
-  /** ticket-delivery only: these go to someone other than their buyer. */
-  gift?: TicketDeliveryContent["gift"];
+  /** ticket-delivery, ticket-received */
+  tickets?: TicketsContent["tickets"];
+  /** ticket-received */
+  buyerName?: string;
   /** event-changed */
   event?: EventChangedContent["event"];
   session?: EventChangedContent["session"];
@@ -83,34 +87,39 @@ const shared = (data: EmailData, to: string) => ({
   },
 });
 
+// each QR code goes with the email as an image, not a link to one
+const ticketsContent = (data: EmailData): TicketsContent => ({
+  edition: data.edition,
+  tickets: (data.tickets ?? []).map((ticket, i) => ({ ...ticket, qrSrc: `cid:ticket-qr-${i + 1}` })),
+});
+
+const qrAttachments = ({ content }: EmailModel<TicketsContent>) =>
+  Promise.all(content.tickets.map(async (ticket, i) => ({
+    filename: `ticket-${ticket.displayId ?? i + 1}.png`,
+    content: await qrPng(ticket.code, qrcodeSize),
+    contentId: `ticket-qr-${i + 1}`,
+  })));
+
 /**
  * Registry mapping the `type` (sent via the `X-Email-Type` header) to a
  * template. Each component is the default export of a file in `emails/`.
  */
 export const templates = {
-  "ticket-delivery": template<TicketDeliveryContent>({
+  "ticket-delivery": template<TicketsContent>({
     Component: TicketDeliveryEmail,
+    toModel: (data, to) => ({ ...shared(data, to), content: ticketsContent(data) }),
+    subject: ({ content }) =>
+      content.edition?.name ? `Your tickets for ${content.edition.name}` : "Your tickets",
+    attachments: qrAttachments,
+  }),
+  "ticket-received": template<TicketReceivedContent>({
+    Component: TicketReceivedEmail,
     toModel: (data, to) => ({
       ...shared(data, to),
-      content: {
-        edition: data.edition,
-        gift: data.gift,
-        // each QR code goes with the email as an image, not a link to one
-        tickets: (data.tickets ?? []).map((ticket, i) => ({ ...ticket, qrSrc: `cid:ticket-qr-${i + 1}` })),
-      },
+      content: { ...ticketsContent(data), buyerName: data.buyerName },
     }),
-    subject: ({ content: { edition, tickets, gift } }) => {
-      const what = gift
-        ? `${gift.buyerName ?? "Someone"} got you ${tickets.length > 1 ? "tickets" : "a ticket"}`
-        : "Your tickets";
-      return edition?.name ? `${what} for ${edition.name}` : what;
-    },
-    attachments: ({ content }) =>
-      Promise.all(content.tickets.map(async (ticket, i) => ({
-        filename: `ticket-${ticket.displayId ?? i + 1}.png`,
-        content: await qrPng(ticket.code, qrcodeSize),
-        contentId: `ticket-qr-${i + 1}`,
-      }))),
+    subject: ({ content }) => ticketReceivedSummary(content),
+    attachments: qrAttachments,
   }),
   "order-confirmation": template<OrderConfirmationContent>({
     Component: OrderConfirmationEmail,

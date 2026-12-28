@@ -91,12 +91,13 @@ Every template renders from one model, `EmailModel` in `models/email.ts`:
 is particular to one email. Emails come in two ways, each mapped to it:
 
 - `emails/`: `order-confirmation`, `order-refunded`, `ticket-delivery`,
-  `event-changed` and `team-invitation`, sent by cgm-api-supabase through `POST /emails`.
+  `ticket-received`, `event-changed` and `team-invitation`, sent by
+  cgm-api-supabase through `POST /emails`.
   `server/templates.ts` maps its `data` (`tenant`, `customer`, and the order,
   refund, tickets, or `event` and `session`).
-- `ticket-delivery` also goes to someone a ticket was bought for. `data.gift` is
-  then `{ buyerName }`, optional, and the email says who it is from. `tickets`
-  holds only theirs.
+- `ticket-delivery` goes to the buyer, with every ticket of the order.
+  `ticket-received` goes to someone a ticket was bought for, with only theirs in
+  `data.tickets`, and says who it is from: `data.buyerName`, optional.
 - `event-changed` goes to everyone signed up for a session when its time or
   place changes. `data.event` is `{ title, url }` (the event page, where they
   can give up their place); `data.session` is the session as it is now,
@@ -144,7 +145,7 @@ A small HTTP service renders any of the templates above and delivers it via
 Body fields: `to` (string or array, required), `from` (optional, defaults to
 `RESEND_FROM`), `subject` (optional, each template provides a default),
 `replyTo` (optional), and `data` (the template props). Valid `X-Email-Type`
-values: `ticket-delivery`, `order-confirmation`, `order-refunded`,
+values: `ticket-delivery`, `ticket-received`, `order-confirmation`, `order-refunded`,
 `event-changed`, `team-invitation`, `sign-in-code`, `password-reset` (also
 listed at `GET /health`).
 
