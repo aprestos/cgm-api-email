@@ -48,6 +48,8 @@ export interface EmailData {
   order?: OrderConfirmationContent["order"];
   refund?: OrderRefundedContent["refund"];
   tickets?: TicketDeliveryContent["tickets"];
+  /** ticket-delivery only: these go to someone other than their buyer. */
+  gift?: TicketDeliveryContent["gift"];
   /** event-changed */
   event?: EventChangedContent["event"];
   session?: EventChangedContent["session"];
@@ -92,12 +94,17 @@ export const templates = {
       ...shared(data, to),
       content: {
         edition: data.edition,
+        gift: data.gift,
         // each QR code goes with the email as an image, not a link to one
         tickets: (data.tickets ?? []).map((ticket, i) => ({ ...ticket, qrSrc: `cid:ticket-qr-${i + 1}` })),
       },
     }),
-    subject: ({ content }) =>
-      content.edition?.name ? `Your tickets for ${content.edition.name}` : "Your tickets",
+    subject: ({ content: { edition, tickets, gift } }) => {
+      const what = gift
+        ? `${gift.buyerName ?? "Someone"} got you ${tickets.length > 1 ? "tickets" : "a ticket"}`
+        : "Your tickets";
+      return edition?.name ? `${what} for ${edition.name}` : what;
+    },
     attachments: ({ content }) =>
       Promise.all(content.tickets.map(async (ticket, i) => ({
         filename: `ticket-${ticket.displayId ?? i + 1}.png`,

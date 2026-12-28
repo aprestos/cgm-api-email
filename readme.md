@@ -94,6 +94,9 @@ is particular to one email. Emails come in two ways, each mapped to it:
   `event-changed` and `team-invitation`, sent by cgm-api-supabase through `POST /emails`.
   `server/templates.ts` maps its `data` (`tenant`, `customer`, and the order,
   refund, tickets, or `event` and `session`).
+- `ticket-delivery` also goes to someone a ticket was bought for. `data.gift` is
+  then `{ buyerName }`, optional, and the email says who it is from. `tickets`
+  holds only theirs.
 - `event-changed` goes to everyone signed up for a session when its time or
   place changes. `data.event` is `{ title, url }` (the event page, where they
   can give up their place); `data.session` is the session as it is now,

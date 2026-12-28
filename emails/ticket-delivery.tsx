@@ -41,6 +41,11 @@ export interface TicketDeliveryContent {
     endsAt?: string;
   };
   tickets: Ticket[];
+  /** Set when someone else bought these for the recipient. */
+  gift?: {
+    /** Unknown for a buyer whose account has no name. */
+    buyerName?: string;
+  };
 }
 
 /**
@@ -92,7 +97,7 @@ const editionDates = ({ startsAt, endsAt }: NonNullable<TicketDeliveryContent["e
 export const TicketDeliveryEmail = ({
   brand,
   recipient,
-  content: { edition = {}, tickets },
+  content: { edition = {}, tickets, gift },
 }: EmailModel<TicketDeliveryContent>) => {
   const dates = editionDates(edition);
 
@@ -104,6 +109,14 @@ export const TicketDeliveryEmail = ({
       footerText="Keep your tickets private: each QR code can be used for one entry only."
     >
       <Greeting name={recipient.name} />
+      {gift
+        ? (
+          <Paragraph className="mb-4">
+            {gift.buyerName ?? "Someone"} got you {tickets.length > 1 ? "these tickets" : "this ticket"}
+            {edition.name ? ` for ${edition.name}` : ""}.
+          </Paragraph>
+        )
+        : null}
       <Paragraph>Show the QR code at the entrance and you&apos;re&nbsp;in.</Paragraph>
 
       {edition.name || dates || edition.venue
