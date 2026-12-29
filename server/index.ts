@@ -2,12 +2,14 @@ import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { Resend } from "resend";
 
+import { preview } from "./preview";
 import { type EmailData, emailTypes, isEmailType, renderTemplate } from "./templates";
 
 const PORT = Number(process.env.PORT ?? 3001);
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const RESEND_FROM = process.env.RESEND_FROM;
 const EMAIL_API_KEY = process.env.EMAIL_API_KEY;
+const PREVIEW_PASSWORD = process.env.PREVIEW_PASSWORD;
 
 if (!RESEND_API_KEY) {
   console.warn(
@@ -28,6 +30,9 @@ interface SendBody {
 const app = new Hono();
 
 app.get("/health", (c) => c.json({ ok: true, types: emailTypes }));
+
+// without a password there is no preview
+if (PREVIEW_PASSWORD) app.route("/preview", preview(PREVIEW_PASSWORD));
 
 app.post("/emails", async (c) => {
   // 1. Optional shared-secret auth.

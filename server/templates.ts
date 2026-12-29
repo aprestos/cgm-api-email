@@ -61,7 +61,7 @@ export interface EmailData {
 
 /** A registered email template: the component, how to build its model, and a default subject. */
 interface TemplateEntry<Content> {
-  Component: ComponentType<EmailModel<Content>>;
+  Component: ComponentType<EmailModel<Content>> & { PreviewProps: EmailModel<Content> };
   toModel: (data: EmailData, to: string) => EmailModel<Content>;
   subject: (model: EmailModel<Content>) => string;
   /** Images sent with the email, that its HTML shows by `cid:`. */
@@ -180,4 +180,11 @@ export async function renderTemplate(type: EmailType, data: EmailData, to: strin
     attachments: (await attachments?.(model)) ?? [],
     ...(await renderEmail(Component, model)),
   };
+}
+
+/** Renders a template with its sample data, for the preview page and the client checks. */
+export async function renderPreview(type: EmailType) {
+  const { Component, subject } = templates[type] as unknown as TemplateEntry<unknown>;
+  const model = Component.PreviewProps;
+  return { subject: subject(model), ...(await renderEmail(Component, model)) };
 }

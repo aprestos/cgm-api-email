@@ -22,12 +22,9 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import type { ComponentType } from "react";
 import { chromium, webkit } from "playwright";
 
-import type { EmailModel } from "../models/email";
-import { renderEmail } from "../server/render";
-import { emailTypes, templates } from "../server/templates";
+import { emailTypes, renderPreview } from "../server/templates";
 
 // npm runs scripts from the package root
 const outDir = join(process.cwd(), ".client-check");
@@ -66,11 +63,7 @@ async function main() {
 
   const htmlByType = new Map<string, string>();
   for (const type of types) {
-    // every template has preview props, for `npm run dev`
-    const { Component } = templates[type] as unknown as {
-      Component: ComponentType<EmailModel<unknown>> & { PreviewProps: EmailModel<unknown> };
-    };
-    htmlByType.set(type, (await renderEmail(Component, Component.PreviewProps)).html);
+    htmlByType.set(type, (await renderPreview(type)).html);
   }
 
   rmSync(outDir, { recursive: true, force: true });

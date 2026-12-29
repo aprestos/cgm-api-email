@@ -27,11 +27,11 @@ Renders Congrem's transactional emails with React Email and sends them through R
   - a template in `emails/` built from `EmailLayout` and `email-ui` blocks
   - a mapping and type in `server/templates.ts`
   - a test in `server/templates.test.ts`
-  - a preview with realistic props
+  - a preview with realistic props (`PreviewProps`), made up: the deployed `/preview` shows them
   - the sender in cgm-api-supabase
 - **Email clients are not browsers.** Use the React Email components and the layout's Tailwind config, and no flex or grid for structure. Images are absolute HTTPS URLs (the icons live in public Supabase storage under `images/app/mail`). Every image has alt text. Keep layouts working at 480px (`mobile:`) and in dark mode (`dark:`).
 - **Branding comes from the tenant.** Never hard-code a tenant's name or colour, and keep Congrem's own brand only as the fallback.
 - **Personal data and codes** (OTP codes, reset links, QR payloads) never go to logs.
-- **Auth.** When `EMAIL_API_KEY` is set, `POST /emails` requires `Authorization: Bearer <key>`. Do not weaken that path.
+- **Auth.** When `EMAIL_API_KEY` is set, `POST /emails` requires `Authorization: Bearer <key>`. Do not weaken that path. `/preview` exists only when `PREVIEW_PASSWORD` is set, and shows sample data only.
 
 `/review-pr [number]` reviews with the `email-reviewer` agent.
