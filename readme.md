@@ -67,6 +67,9 @@ Tabler icons, transparent, in `#737373` at 54px.
 
 ## Checking email clients
 
+- **`/preview`** on the email server shows every email with its sample data, at
+  desktop and phone width, light and dark. It is on in production and in each
+  PR's Railway deploy when `PREVIEW_PASSWORD` is set (user `congrem`).
 - **Compatibility tab** in `npm run dev`: the CSS each template uses, checked
   against caniemail.com, client by client.
 - **`npm run check:clients`** screenshots every email from its preview props
