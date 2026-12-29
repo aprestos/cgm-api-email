@@ -90,22 +90,29 @@ describe("templates", () => {
       code: "TCK-1",
       ticket: { valid_from: "2026-06-13T10:00:00Z", valid_until: "2026-06-14T20:00:00Z" },
     };
-    const receive = (tickets: (typeof ticket)[], buyerName?: string) =>
+    const receive = (tickets: (typeof ticket)[], buyerName?: string, signInUrl?: string) =>
       renderTemplate(
         "ticket-received",
-        { edition: { name: "Summer Fest" }, tickets, buyerName },
+        { edition: { name: "Summer Fest" }, tickets, buyerName, signInUrl },
         "alex@example.com",
       );
 
     const one = await receive([ticket], "Sam Rivera");
     expect(one.subject).toBe("Sam Rivera got you a ticket for Summer Fest");
     expect(one.text).toContain("Sam Rivera got you a ticket for Summer Fest.");
-    expect(one.html).not.toContain("Your tickets are here");
+    // the inbox's preview says the same as the subject
+    expect(one.html).toContain('data-skip-in-text="true">Sam Rivera got you a ticket for Summer Fest<');
+    expect(one.html).toContain("You&#x27;ve got a ticket</h1>");
+    expect(one.html).not.toContain("Your tickets");
     expect(one.html).not.toContain("TCK-1");
     expect(one.attachments.map(({ contentId }) => contentId)).toEqual(["ticket-qr-1"]);
 
     const two = await receive([ticket, { ...ticket, code: "TCK-2" }], " ");
     expect(two.subject).toBe("Someone got you tickets for Summer Fest");
+    expect(two.text).not.toContain("Sign in");
+
+    const signInUrl = "https://fest.example.com/auth/sign-in";
+    expect((await receive([ticket], "Sam", signInUrl)).html).toContain(`href="${signInUrl}"`);
   });
 
   it("attaches each ticket's QR code as an image, and keeps the code out of the HTML", async () => {

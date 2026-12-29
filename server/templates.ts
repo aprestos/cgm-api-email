@@ -54,6 +54,7 @@ export interface EmailData {
   tickets?: TicketsContent["tickets"];
   /** ticket-received */
   buyerName?: string;
+  signInUrl?: string;
   /** event-changed */
   event?: EventChangedContent["event"];
   session?: EventChangedContent["session"];
@@ -116,7 +117,11 @@ export const templates = {
     Component: TicketReceivedEmail,
     toModel: (data, to) => ({
       ...shared(data, to),
-      content: { ...ticketsContent(data), buyerName: data.buyerName },
+      content: {
+        ...ticketsContent(data),
+        buyerName: data.buyerName,
+        signInUrl: data.signInUrl,
+      },
     }),
     subject: ({ content }) => ticketReceivedSummary(content),
     attachments: qrAttachments,
