@@ -1,12 +1,16 @@
+import { Column, Row } from "react-email";
+
 import { EmailLayout } from "../components/email-layout";
-import { Greeting, Paragraph } from "../components/email-ui";
+import { EmailButton, fullWidth, Greeting, Paragraph, Strong } from "../components/email-ui";
 import { Tickets, type TicketsContent } from "../components/tickets";
 import type { EmailModel } from "../models/email";
 import { TicketDeliveryEmail } from "./ticket-delivery";
 
 export interface TicketReceivedContent extends TicketsContent {
-  /** Missing for a buyer whose account has no name. */
+  /** The buyer's name, or their email without one. Missing when their account is gone. */
   buyerName?: string;
+  /** The convention's sign-in page, with the recipient's email filled in. */
+  signInUrl?: string;
 }
 
 /** "Sam Rivera got you a ticket for Summer Fest": the subject, and the inbox's preview. */
@@ -31,6 +35,20 @@ export const TicketReceivedEmail = ({
     <Paragraph className="mb-4">{ticketReceivedSummary(content)}.</Paragraph>
     <Paragraph>Show the QR code at the entrance and you&apos;re&nbsp;in.</Paragraph>
     <Tickets edition={content.edition} tickets={content.tickets} />
+    {content.signInUrl && (
+      <>
+        <Paragraph className="mt-8">
+          {content.tickets.length > 1 ? "They are" : "It is"} in your account too. Sign in with{" "}
+          <Strong>{recipient.email}</Strong>: we&apos;ll email you a code, so there&apos;s no
+          password to set.
+        </Paragraph>
+        <Row className={fullWidth}>
+          <Column className="pt-6">
+            <EmailButton brand={brand} href={content.signInUrl}>Sign in</EmailButton>
+          </Column>
+        </Row>
+      </>
+    )}
   </EmailLayout>
 );
 
@@ -44,6 +62,8 @@ TicketReceivedEmail.PreviewProps = {
     edition: content.edition,
     tickets: content.tickets.slice(1, 2),
     buyerName: "Alex Johnson",
+    signInUrl:
+      "https://congrem.com/auth/sign-in?email=sam.rivera%40example.com&redirect=%2Fusers%2F1%23tickets",
   },
 } satisfies EmailModel<TicketReceivedContent>;
 

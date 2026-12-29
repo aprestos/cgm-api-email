@@ -97,7 +97,9 @@ is particular to one email. Emails come in two ways, each mapped to it:
   refund, tickets, or `event` and `session`).
 - `ticket-delivery` goes to the buyer, with every ticket of the order.
   `ticket-received` goes to someone a ticket was bought for, with only theirs in
-  `data.tickets`, and says who it is from: `data.buyerName`, optional.
+  `data.tickets`, and says who it is from: `data.buyerName`, a name or an email,
+  optional. With `data.signInUrl`, also optional, it links to them in their
+  account.
 - `event-changed` goes to everyone signed up for a session when its time or
   place changes. `data.event` is `{ title, url }` (the event page, where they
   can give up their place); `data.session` is the session as it is now,
